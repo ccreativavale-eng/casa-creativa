@@ -357,6 +357,23 @@ function ItemCard({ item, onOpen }) {
     /* @__PURE__ */ React.createElement("div", { className: "min-w-0 flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("p", { className: "font-semibold text-[15px] truncate", style: { color: INK, fontFamily: "'Fraunces', serif" } }, item.title || cat.label), !done && /* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-semibold shrink-0", style: { color: toneColor } }, tag.text)), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-1.5 mt-1" }, item.endDate && item.endDate !== item.date && /* @__PURE__ */ React.createElement("span", { className: "text-xs", style: { color: "#8A8578" } }, fmtShort(item.date), " \u2013 ", fmtShort(item.endDate)), item.time && /* @__PURE__ */ React.createElement("span", { className: "text-xs", style: { color: "#8A8578" } }, item.time), item.place && /* @__PURE__ */ React.createElement("span", { className: "text-xs truncate", style: { color: "#8A8578" } }, "\xB7 ", item.place), item.amount !== "" && item.amount !== void 0 && item.category === "pago" && /* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium", style: { color: cat.color } }, money(item.amount)), statusLabel(item) && /* @__PURE__ */ React.createElement(Pill, { color: cat.color, soft: cat.soft }, statusLabel(item)), item.recurringMonths > 0 && /* @__PURE__ */ React.createElement("span", { className: "text-xs", style: { color: "#8A8578" } }, /* @__PURE__ */ React.createElement(RotateCcw, { size: 10, className: "inline -mt-0.5" }))))
   );
 }
+// Renglon compacto para la lista de Hoy
+function ItemRow({ item, onOpen, first, children }) {
+  const h = React.createElement;
+  const d = daysBetween(todayISO(), item.date);
+  const tag = relativeTag(item.date);
+  const toneColor = { bad: "#B23A2E", warn: "#B8763B", soon: "#2E7D75", later: "#8A8578" }[tag.tone];
+  const extra = item.category === "pago" ? money(item.amount) : item.time;
+  return h("div", { className: "flex items-center", style: { borderTop: first ? "none" : `1px solid ${PAPER_DIM}` } },
+    h("button", { onClick: () => onOpen(item), className: "flex-1 min-w-0 flex items-center gap-2 text-left px-3", style: { minHeight: 38 } },
+      h("span", { className: "shrink-0", style: { fontSize: 13 } }, CATS[item.category].icon),
+      h("span", { className: "flex-1 min-w-0 truncate text-sm", style: { color: INK } }, item.title || CATS[item.category].label),
+      extra && h("span", { className: "text-[11px] shrink-0", style: { color: "#8A8578" } }, extra),
+      h("span", { className: "text-[11px] font-semibold shrink-0", style: { color: toneColor } }, d < 0 ? `hace ${-d}d` : tag.text)
+    ),
+    children
+  );
+}
 function ItemForm({ initial, defaultCategory, prefillDate, onSave, onDelete, onClose }) {
   const [category, setCategory] = useState(initial?.category || defaultCategory || "pendiente");
   const [title, setTitle] = useState(initial?.title || "");
@@ -528,29 +545,34 @@ function HomeView({ items, onOpen, onSettings, persist }) {
     });
     persist(next);
   };
-  const Section = ({ title, list }) => list.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "mb-6" }, /* @__PURE__ */ React.createElement("h3", { className: "text-xs font-semibold uppercase tracking-wide mb-2", style: { color: "#8A8578" } }, title), /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, list.map((it) => /* @__PURE__ */ React.createElement(ItemCard, { key: it.id, item: it, onOpen }))));
+  const [ordenando, setOrdenando] = useState(false);
+  const h = React.createElement;
+  const flecha = (it, dir, disabled) => h("button", { onClick: () => moverPrioridad(it.id, dir), disabled, className: "shrink-0 flex items-center justify-center", style: { width: 38, height: 38, color: INK, opacity: disabled ? 0.2 : 1 }, "aria-label": dir < 0 ? "Subir prioridad" : "Bajar prioridad" }, h(dir < 0 ? ChevronUp : ChevronDown, { size: 16 }));
+  const seccion = (title, list, ordenable) => list.length > 0 && h("div", { className: "mb-5" },
+    h("div", { className: "flex items-center justify-between mb-1" },
+      h("h3", { className: "text-xs font-semibold uppercase tracking-wide", style: { color: "#8A8578", margin: 0 } }, title, " (", list.length, ")"),
+      ordenable && list.length > 1 && h("button", { onClick: () => setOrdenando(!ordenando), className: "text-xs font-semibold px-2 py-1.5", style: { color: CATS.cita.color } }, ordenando ? "Listo" : "Ordenar")
+    ),
+    h("div", { className: "rounded-xl", style: { background: "white", border: `1px solid ${LINE}`, overflow: "hidden" } }, list.map((it, i) => h(ItemRow, { key: it.id, item: it, onOpen, first: i === 0 },
+      ordenable && ordenando && flecha(it, -1, i === 0),
+      ordenable && ordenando && flecha(it, 1, i === list.length - 1)
+    )))
+  );
   const nothing = groups.hoy.length + groups.semana.length + groups.pronto.length === 0;
-  return /* @__PURE__ */ React.createElement("div", { className: "px-4 pt-2 pb-24" }, /* @__PURE__ */ React.createElement("div", { className: "mb-5 pt-2 flex items-start justify-between" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: "text-xs", style: { color: "#8A8578" } }, (/* @__PURE__ */ new Date()).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })), /* @__PURE__ */ React.createElement("h1", { className: "text-2xl font-semibold", style: { fontFamily: "'Fraunces', serif", color: INK } }, "Hoy")), /* @__PURE__ */ React.createElement(IconBtn, { onClick: onSettings, label: "Respaldo de datos" }, /* @__PURE__ */ React.createElement(Settings, { size: 20 }))), nothing ? /* @__PURE__ */ React.createElement(EmptyState, { icon: "\u{1F324}\uFE0F", text: "Nada urgente por ahora. Todo bajo control." }) : /* @__PURE__ */ React.createElement(React.Fragment, null, groups.hoy.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "mb-6" }, /* @__PURE__ */ React.createElement("h3", { className: "text-xs font-semibold uppercase tracking-wide mb-2", style: { color: "#8A8578" } }, "Hoy y atrasado"), /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, groups.hoy.map((it, i) => /* @__PURE__ */ React.createElement("div", { key: it.id, className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-0.5 shrink-0" }, /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: () => moverPrioridad(it.id, -1),
-      disabled: i === 0,
-      className: "w-6 h-6 flex items-center justify-center rounded disabled:opacity-20",
-      style: { color: INK, background: "white", border: `1px solid ${LINE}` },
-      "aria-label": "Subir prioridad"
-    },
-    /* @__PURE__ */ React.createElement(ChevronUp, { size: 14 })
-  ), /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: () => moverPrioridad(it.id, 1),
-      disabled: i === groups.hoy.length - 1,
-      className: "w-6 h-6 flex items-center justify-center rounded disabled:opacity-20",
-      style: { color: INK, background: "white", border: `1px solid ${LINE}` },
-      "aria-label": "Bajar prioridad"
-    },
-    /* @__PURE__ */ React.createElement(ChevronDown, { size: 14 })
-  )), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement(ItemCard, { item: it, onOpen })))))), /* @__PURE__ */ React.createElement(Section, { title: "Pr\xF3ximos 7 d\xEDas", list: groups.semana }), /* @__PURE__ */ React.createElement(Section, { title: "Pr\xF3ximamente", list: groups.pronto })));
+  return h("div", { className: "px-4 pt-2 pb-24" },
+    h("div", { className: "mb-3 flex items-center justify-between" },
+      h("div", null,
+        h("p", { className: "text-xs", style: { color: "#8A8578", margin: 0 } }, new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })),
+        h("h1", { className: "text-2xl font-semibold", style: { fontFamily: "'Fraunces', serif", color: INK, margin: 0 } }, "Hoy")
+      ),
+      h(IconBtn, { onClick: onSettings, label: "Respaldo de datos" }, h(Settings, { size: 20 }))
+    ),
+    nothing ? h(EmptyState, { icon: "\u{1F324}\uFE0F", text: "Nada urgente por ahora. Todo bajo control." }) : h(React.Fragment, null,
+      seccion("Hoy y atrasado", groups.hoy, true),
+      seccion("Pr\xF3ximos 7 d\xEDas", groups.semana),
+      seccion("Pr\xF3ximamente", groups.pronto)
+    )
+  );
 }
 function ListView({ category, items, onOpen }) {
   const cat = CATS[category];
