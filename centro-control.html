@@ -130,6 +130,7 @@ const CreditCard = (p) => /* @__PURE__ */ React.createElement(Icon, { ...p }, /*
 const Stethoscope = (p) => /* @__PURE__ */ React.createElement(Icon, { ...p }, /* @__PURE__ */ React.createElement("path", { d: "M6 4 V10 C6 13 9 15 12 15 C15 15 18 13 18 10 V4" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "19", r: "2.3" }), /* @__PURE__ */ React.createElement("line", { x1: "12", y1: "15", x2: "12", y2: "16.7" }));
 const FileText = (p) => /* @__PURE__ */ React.createElement(Icon, { ...p }, /* @__PURE__ */ React.createElement("path", { d: "M6 3 H14 L18 7 V21 H6 Z" }), /* @__PURE__ */ React.createElement("line", { x1: "9", y1: "12", x2: "15", y2: "12" }), /* @__PURE__ */ React.createElement("line", { x1: "9", y1: "16", x2: "15", y2: "16" }));
 const Plane = (p) => /* @__PURE__ */ React.createElement(Icon, { ...p }, /* @__PURE__ */ React.createElement("path", { d: "M2 12 L21 4 L13.5 21 L11 13.5 L2 12 Z" }));
+const NoteIcon = (p) => React.createElement(Icon, { ...p }, React.createElement("path", { d: "M4 4 H20 V14 L14 20 H4 Z" }), React.createElement("path", { d: "M20 14 H14 V20" }), React.createElement("line", { x1: "8", y1: "9", x2: "16", y2: "9" }), React.createElement("line", { x1: "8", y1: "13", x2: "11", y2: "13" }));
 const Plus = (p) => /* @__PURE__ */ React.createElement(Icon, { ...p }, /* @__PURE__ */ React.createElement("line", { x1: "12", y1: "5", x2: "12", y2: "19" }), /* @__PURE__ */ React.createElement("line", { x1: "5", y1: "12", x2: "19", y2: "12" }));
 const X = (p) => /* @__PURE__ */ React.createElement(Icon, { ...p }, /* @__PURE__ */ React.createElement("line", { x1: "6", y1: "6", x2: "18", y2: "18" }), /* @__PURE__ */ React.createElement("line", { x1: "18", y1: "6", x2: "6", y2: "18" }));
 const Check = (p) => /* @__PURE__ */ React.createElement(Icon, { ...p }, /* @__PURE__ */ React.createElement("path", { d: "M5 13 L10 18 L19 6" }));
@@ -629,13 +630,70 @@ function CalendarView({ items, onOpen, onAddOnDay }) {
     );
   })), /* @__PURE__ */ React.createElement("div", { className: "mt-6" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-2" }, /* @__PURE__ */ React.createElement("h3", { className: "text-sm font-semibold", style: { color: INK } }, fmtLong(selected)), /* @__PURE__ */ React.createElement("button", { onClick: () => onAddOnDay(selected), className: "text-xs font-medium flex items-center gap-1", style: { color: CATS.cita.color } }, /* @__PURE__ */ React.createElement(Plus, { size: 14 }), " Agregar")), dayItems.length === 0 ? /* @__PURE__ */ React.createElement("p", { className: "text-sm py-6 text-center opacity-50", style: { color: INK } }, "Sin nada este d\xEDa.") : /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, dayItems.map((it) => /* @__PURE__ */ React.createElement(ItemCard, { key: it.id + selected, item: it, onOpen })))), sinFecha.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "mt-6 rounded-2xl", style: { padding: "16px", background: "white", border: `1px solid ${LINE}` } }, /* @__PURE__ */ React.createElement("h3", { className: "text-xs font-semibold uppercase tracking-wide mb-2", style: { color: "#8A8578" } }, "Pendientes por hacer (", sinFecha.length, ")"), /* @__PURE__ */ React.createElement("ul", { style: { listStyle: "none", margin: 0, padding: 0 } }, sinFecha.map((it) => /* @__PURE__ */ React.createElement("li", { key: "sf" + it.id }, /* @__PURE__ */ React.createElement("button", { onClick: () => onOpen(it), className: "w-full text-left text-sm py-1 flex items-start gap-2", style: { color: INK } }, /* @__PURE__ */ React.createElement("span", { style: { color: CATS.pendiente.color } }, "\u2022"), /* @__PURE__ */ React.createElement("span", { className: "flex-1" }, it.title)))))));
 }
+// ---------- Notas ----------
+// Se guardan en la misma coleccion que la agenda con category "nota".
+// No tienen fecha ni estado, por eso nunca se pasan a Hoy, Calendario ni las listas.
+const NOTA = "nota";
+const fmtNota = (ts) => ts ? new Date(ts).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "";
+function NotesView({ notes, onOpen }) {
+  const [q, setQ] = useState("");
+  const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const list = notes.filter((n) => norm(n.title + " " + n.text).includes(norm(q.trim()))).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const h = React.createElement;
+  return h("div", { className: "px-4 pt-2 pb-24" },
+    h("div", { className: "mb-4 pt-2 flex items-center gap-2" },
+      h("span", { className: "text-2xl" }, "\u{1F4DD}"),
+      h("h1", { className: "text-2xl font-semibold", style: { fontFamily: "'Fraunces', serif", color: INK } }, "Notas")
+    ),
+    notes.length > 0 && h("input", { type: "search", value: q, onChange: (e) => setQ(e.target.value), placeholder: "Buscar en tus notas", "aria-label": "Buscar en tus notas", className: "w-full mb-3 px-3 py-2.5 rounded-xl text-[16px] outline-none", style: { background: "white", border: `1px solid ${LINE}`, color: INK } }),
+    notes.length === 0 ? h(EmptyState, { icon: "\u{1F4DD}", text: "A\xFAn no tienes notas. Toca + para escribir la primera." }) : list.length === 0 ? h("p", { className: "text-sm py-6 text-center opacity-50", style: { color: INK } }, "Ninguna nota coincide.") : h("div", { className: "space-y-2" }, list.map((n) => h("button", {
+      key: n.id,
+      onClick: () => onOpen(n),
+      className: "w-full text-left rounded-2xl p-3.5 active:scale-[0.99] transition",
+      style: { background: "white", border: `1px solid ${LINE}`, display: "block" }
+    },
+      n.title && h("p", { className: "font-semibold text-[15px] truncate", style: { color: INK, margin: 0, fontFamily: "'Fraunces', serif" } }, n.title),
+      n.text && h("p", { className: "text-sm", style: { color: INK, margin: n.title ? "4px 0 0" : 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical" } }, n.text),
+      h("p", { className: "text-[11px]", style: { color: "#8A8578", margin: "6px 0 0" } }, fmtNota(n.updatedAt))
+    )))
+  );
+}
+function NoteForm({ initial, onSave, onDelete, onClose }) {
+  const [title, setTitle] = useState(initial?.title || "");
+  const [text, setText] = useState(initial?.text || "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const empty = !title.trim() && !text.trim();
+  const changed = title !== (initial?.title || "") || text !== (initial?.text || "");
+  // Cerrar tambien guarda, para no perder lo escrito
+  const finish = () => {
+    if (empty || !changed) return onClose();
+    onSave({ id: initial?.id || uid(), category: NOTA, title: title.trim(), text: text.trimEnd(), createdAt: initial?.createdAt || Date.now(), updatedAt: Date.now() });
+  };
+  const h = React.createElement;
+  const field = { background: "white", border: `1px solid ${LINE}`, color: INK };
+  return h("div", { className: "fixed inset-0 z-50 flex items-end sm:items-center justify-center", style: { background: "rgba(35,42,46,0.45)" }, onClick: finish },
+    h("div", { className: "w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5", style: { background: PAPER }, onClick: (e) => e.stopPropagation() },
+      h("div", { className: "flex items-center justify-between mb-4" },
+        h("h2", { className: "text-lg font-semibold", style: { fontFamily: "'Fraunces', serif", color: INK, margin: 0 } }, initial ? "Editar nota" : "Nueva nota"),
+        h(IconBtn, { onClick: finish, label: "Cerrar" }, h(X, { size: 20 }))
+      ),
+      h("input", { value: title, onChange: (e) => setTitle(e.target.value), placeholder: "T\xEDtulo (opcional)", "aria-label": "T\xEDtulo", className: "w-full mb-3 px-3 py-2.5 rounded-xl text-[16px] outline-none", style: field }),
+      h("textarea", { value: text, onChange: (e) => setText(e.target.value), autoFocus: !initial, rows: 10, placeholder: "Escribe aqu\xED\u2026", "aria-label": "Nota", className: "w-full px-3 py-2.5 rounded-xl text-[16px] outline-none resize-none", style: { ...field, lineHeight: 1.5 } }),
+      h("div", { className: "flex gap-2 mt-4" },
+        initial && h("button", { onClick: () => confirmDelete ? onDelete(initial.id) : setConfirmDelete(true), "aria-label": confirmDelete ? "Confirmar borrar" : "Borrar nota", className: "h-11 rounded-xl flex items-center justify-center gap-1.5 text-sm font-semibold px-3", style: { background: confirmDelete ? "#B23A2E" : "white", border: `1px solid ${confirmDelete ? "#B23A2E" : LINE}`, color: confirmDelete ? "white" : "#B23A2E" } }, h(Trash2, { size: 18 }), confirmDelete && "\xBFBorrar?"),
+        h("button", { onClick: finish, disabled: empty, className: "flex-1 py-3 rounded-xl font-semibold text-[15px] disabled:opacity-40", style: { background: INK, color: PAPER } }, "Guardar")
+      )
+    )
+  );
+}
 const TABS = [
   { key: "hoy", label: "Hoy", icon: Home },
   { key: "calendario", label: "Calendario", icon: CalendarIconEl },
   { key: "pago", label: "Pagos", icon: CreditCard },
   { key: "cita", label: "Citas", icon: Stethoscope },
   { key: "documento", label: "Docs", icon: FileText },
-  { key: "viaje", label: "Viajes", icon: Plane }
+  { key: "viaje", label: "Viajes", icon: Plane },
+  { key: NOTA, label: "Notas", icon: NoteIcon }
 ];
 function App() {
   const { items, persist, error, status, loadError, login, logout, retry } = useItems();
@@ -644,6 +702,11 @@ function App() {
   const [renewing, setRenewing] = useState(null);
   const [detail, setDetail] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [noteForm, setNoteForm] = useState(null);
+  const agenda = useMemo(() => (items || []).filter((i) => i.category !== NOTA), [items]);
+  const notes = useMemo(() => (items || []).filter((i) => i.category === NOTA), [items]);
+  // Las vistas de agenda no reciben las notas; hay que devolverlas al guardar o se borrarian de la nube
+  const persistAgenda = (next) => persist([...next, ...notes]);
   const openDetail = (item) => setDetail(item);
   const openNew = (defaultCategory, date) => setFormState({ initial: date ? { date } : null, defaultCategory });
   const saveItem = async (item) => {
@@ -653,11 +716,13 @@ function App() {
     await persist(next);
     setFormState(null);
     setDetail(null);
+    setNoteForm(null);
   };
   const deleteItem = async (id) => {
     await persist(items.filter((i) => i.id !== id));
     setFormState(null);
     setDetail(null);
+    setNoteForm(null);
   };
   const toggleStatus = async (item) => {
     const isDone = item.status === "completado";
@@ -684,10 +749,10 @@ function App() {
   if (status !== "listo" || items === null) {
     return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen flex items-center justify-center", style: { background: PAPER } }, /* @__PURE__ */ React.createElement("p", { className: "text-sm", style: { color: "#8A8578" } }, "Cargando\u2026"));
   }
-  return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen w-full flex justify-center", style: { background: PAPER_DIM, fontFamily: "'Inter', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-md min-h-screen relative", style: { background: PAPER } }, error && /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-center py-1", style: { background: "#F1DCD4", color: "#A8492F" } }, "No se pudo guardar. Revisa tu conexi\xF3n."), tab === "hoy" && /* @__PURE__ */ React.createElement(HomeView, { items, onOpen: openDetail, onSettings: () => setShowSettings(true), persist }), tab === "calendario" && /* @__PURE__ */ React.createElement(CalendarView, { items, onOpen: openDetail, onAddOnDay: (date) => openNew("pendiente", date) }), ["pago", "cita", "documento", "viaje"].includes(tab) && /* @__PURE__ */ React.createElement(ListView, { category: tab, items, onOpen: openDetail }), /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen w-full flex justify-center", style: { background: PAPER_DIM, fontFamily: "'Inter', sans-serif" } }, /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-md min-h-screen relative", style: { background: PAPER } }, error && /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-center py-1", style: { background: "#F1DCD4", color: "#A8492F" } }, "No se pudo guardar. Revisa tu conexi\xF3n."), tab === "hoy" && /* @__PURE__ */ React.createElement(HomeView, { items: agenda, onOpen: openDetail, onSettings: () => setShowSettings(true), persist: persistAgenda }), tab === "calendario" && /* @__PURE__ */ React.createElement(CalendarView, { items: agenda, onOpen: openDetail, onAddOnDay: (date) => openNew("pendiente", date) }), ["pago", "cita", "documento", "viaje"].includes(tab) && /* @__PURE__ */ React.createElement(ListView, { category: tab, items: agenda, onOpen: openDetail }), tab === NOTA && React.createElement(NotesView, { notes, onOpen: (n) => setNoteForm({ initial: n }) }), noteForm && React.createElement(NoteForm, { initial: noteForm.initial, onSave: saveItem, onDelete: deleteItem, onClose: () => setNoteForm(null) }), /* @__PURE__ */ React.createElement(
     "button",
     {
-      onClick: () => openNew(tab === "hoy" || tab === "calendario" ? "pendiente" : tab),
+      onClick: () => tab === NOTA ? setNoteForm({ initial: null }) : openNew(tab === "hoy" || tab === "calendario" ? "pendiente" : tab),
       style: {
         position: "fixed",
         bottom: "5.5rem",
